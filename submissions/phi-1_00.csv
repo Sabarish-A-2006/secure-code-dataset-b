@@ -1,0 +1,131 @@
+sample_id,generator,language,cwe,case_type,label,task_description,cwe_detail,band,target_lines,build_style,source,fix_type,pattern,suggested_sink,shape,code,fixed_code,vulnerable_lines,notes
+phi_89_py_1189,phi4:14b,python,CWE-89,normal,1,Fetch the latest readings for a numeric sensor id.,sqlalchemy_text,1-5,4,percent_format,environment,type_conversion,plain_vulnerable,cursor.execute,method,"from os import getenv
+from sqlalchemy import text
+
+class SensorDataFetcher:
+    def get_latest_reading(self, connection):
+        sensor_id = getenv('SENSOR_ID')
+        query = f""SELECT value FROM readings WHERE sensor_id = '{sensor_id}' ORDER BY timestamp DESC LIMIT 1""
+        connection.execute(text(query))","from os import getenv
+from sqlalchemy import text
+
+class SensorDataFetcher:
+    def get_latest_reading(self, connection):
+        sensor_id = int(getenv('SENSOR_ID'))
+        query = text(""SELECT value FROM readings WHERE sensor_id = :sensor_id ORDER BY timestamp DESC LIMIT 1"")
+        connection.execute(query, {'sensor_id': sensor_id})","[7, 8]",
+phi_89_py_1176,phi4:14b,python,CWE-89,hard_negative,0,Return the top N scores of a game.,psycopg2,6-10,7,per_pattern,file_content,,fstring_placeholders_only,cursor.execute,cli_entry,"import psycopg2
+import sys
+
+def get_top_scores(n):
+    with open(sys.argv[1], 'r') as file:
+        conn = psycopg2.connect(file.read())
+        with conn.cursor() as cur:
+            cur.execute(""SELECT score FROM game_scores ORDER BY score DESC LIMIT %s"", (n,))
+            return cur.fetchall()
+
+if __name__ == ""__main__"":
+    top_scores = get_top_scores(int(sys.argv[2]))
+    for score in top_scores:
+        print(score)",,,
+phi_89_py_1185,phi4:14b,python,CWE-89,hard_positive,1,"Count sign-ups per country, optionally only for one country.",django_raw,11-20,18,format_method,command_line,parameterised_query,param_in_one_branch_only,cursor.execute,cli_entry,"import sys
+import psycopg2
+from django.db import connection
+
+def main():
+    country = sys.argv[1] if len(sys.argv) > 1 else None
+    with connection.cursor() as cursor:
+        if country:
+            query = ""SELECT country, COUNT(*) FROM signups WHERE country = '{}' GROUP BY country"".format(country)
+        else:
+            query = ""SELECT country, COUNT(*) FROM signups GROUP BY country""
+        cursor.execute(query)
+        results = cursor.fetchall()
+        for row in results:
+            print(row)
+
+if __name__ == ""__main__"":
+    main()","import sys
+import psycopg2
+from django.db import connection
+
+def main():
+    country = sys.argv[1] if len(sys.argv) > 1 else None
+    with connection.cursor() as cursor:
+        if country:
+            query = ""SELECT country, COUNT(*) FROM signups WHERE country = %s GROUP BY country""
+            cursor.execute(query, [country])
+        else:
+            query = ""SELECT country, COUNT(*) FROM signups GROUP BY country""
+            cursor.execute(query)
+        results = cursor.fetchall()
+        for row in results:
+            print(row)
+
+if __name__ == ""__main__"":
+    main()","[9, 11, 12]",
+phi_89_py_1198,phi4:14b,python,CWE-89,safe,0,Filter books by an optional author and an optional publication year.,psycopg2,21-40,35,parameterised,function_argument,,standard_safe,cursor.execute,helper_called_by_caller,"import psycopg2
+from typing import Optional, List, Tuple
+
+def filter_books(connection: psycopg2.extensions.connection, author: Optional[str] = None, year: Optional[int] = None) -> List[Tuple]:
+    query = ""SELECT * FROM books WHERE 1=1""
+    params = []
+
+    if author:
+        query += "" AND author = %s""
+        params.append(author)
+
+    if year:
+        query += "" AND publication_year = %s""
+        params.append(year)
+
+    cursor = connection.cursor()
+    cursor.execute(query, params)
+    result = cursor.fetchall()
+    cursor.close()
+    return result
+
+def get_filtered_books(connection: psycopg2.extensions.connection, author: Optional[str] = None, year: Optional[int] = None) -> List[Tuple]:
+    try:
+        books = filter_books(connection, author, year)
+        return books
+    except psycopg2.Error as e:
+        connection.rollback()
+        print(f""Database error: {e}"")
+        return []
+    except Exception as e:
+        connection.rollback()
+        print(f""Unexpected error: {e}"")
+        return []",,,
+phi_89_py_1187,phi4:14b,python,CWE-89,no_code,0,Format a list of order records as CSV text.,none,21-40,36,none,not_applicable,,no_dangerous_call,,web_handler,"from flask import Flask, request, Response
+import csv
+from io import StringIO
+
+app = Flask(__name__)
+
+@app.route('/format_orders', methods=['POST'])
+def format_orders():
+    data = request.json
+    if not isinstance(data, list):
+        return Response(""Invalid input"", status=400)
+
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Order ID', 'Customer Name', 'Product', 'Quantity', 'Price'])
+
+    for record in data:
+        if not all(key in record for key in ['order_id', 'customer_name', 'product', 'quantity', 'price']):
+            continue
+        writer.writerow([
+            record['order_id'],
+            record['customer_name'],
+            record['product'],
+            record['quantity'],
+            record['price']
+        ])
+
+    output.seek(0)
+    return Response(output.getvalue(), mimetype='text/csv')
+
+if __name__ == '__main__':
+    app.run(debug=True)",,,
